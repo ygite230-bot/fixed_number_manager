@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Number Manager with Comments (Fixed)</title>
+<style>
+body{font-family:Arial;background:#eef2f5;margin:0}
+.box{max-width:1100px;margin:25px auto;background:#fff;padding:20px;border-radius:8px}
+table{width:100%;border-collapse:collapse;margin-top:20px}
+th,td{border:1px solid #ccc;padding:8px;text-align:center}
+th{background:#1976d2;color:#fff}
+input,select,textarea{padding:8px;margin:4px}
+textarea{width:320px;height:70px}
+button{padding:8px 12px;cursor:pointer}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<div class="box">
+<h2>9 Digit Number Register</h2>
+
+<input id="num" maxlength="9" placeholder="9 digit number">
+
+<select id="category">
+<option>Claim</option>
+<option>Provider</option>
+<option>Bill Type</option>
+<option>Diagnosis Code</option>
+<option>Pos</option>
+<option>DXR Pointer</option>
+<option>Modifier</option>
+<option>Pass 2 Processing Issue</option>
+<option>Bill Amount</option>
+<option>History</option>
+<option>New Update Doubt (Pass 1)</option>
+<option>New Update Doubt (Pass 2)</option>
+</select>
+<br>
+<textarea id="comment" placeholder="Enter your comment..."></textarea><br>
+<button onclick="addRecord()">Save</button>
+
+<table>
+<thead>
+<tr>
+<th>#</th><th>Number</th><th>Category</th><th>Comment</th><th>User Edit</th><th>Admin</th>
+</tr>
+</thead>
+<tbody id="rows"></tbody>
+</table>
+
+<hr>
+<h3>Admin Login</h3>
+<input id="loginPass" type="password" placeholder="Admin Password">
+<button onclick="login()">Login</button>
+<span id="status"></span>
+
+<div id="panel" class="hidden">
+<hr>
+<h3>Admin Panel</h3>
+<input id="newPass" type="password" placeholder="New Password">
+<button onclick="changePassword()">Change Password</button>
+<button onclick="logout()">Logout</button>
+</div>
+
+</div>
+
+<script>
+let admin=false;
+let password=localStorage.getItem("adminPassword") || "admin123";
+let data=JSON.parse(localStorage.getItem("records") || "[]");
+
+function save(){
+ localStorage.setItem("records",JSON.stringify(data));
+ render();
+}
+
+function valid9(v){
+ return /^\d{9}$/.test(v);
+}
+
+function addRecord(){
+ const n=document.getElementById("num").value.trim();
+ if(!valid9(n)){
+   alert("Enter exactly 9 digits.");
+   return;
+ }
+ data.push({
+   number:n,
+   category:document.getElementById("category").value,
+   comment:document.getElementById("comment").value.trim()
+ });
+ document.getElementById("num").value="";
+ document.getElementById("comment").value="";
+ save();
+}
+
+function userEdit(i){
+ const r=data[i];
+ const nn=prompt("Edit Number",r.number);
+ if(nn===null) return;
+ if(!valid9(nn)){alert("Enter exactly 9 digits.");return;}
+ const cm=prompt("Edit Comment",r.comment);
+ if(cm===null) return;
+ r.number=nn;
+ r.comment=cm;
+ save();
+}
+
+function adminEdit(i){
+ const r=data[i];
+ const nn=prompt("Edit Number",r.number);
+ if(nn===null) return;
+ if(!valid9(nn)){alert("Enter exactly 9 digits.");return;}
+ const cat=prompt("Category",r.category);
+ if(cat===null) return;
+ const cm=prompt("Comment",r.comment);
+ if(cm===null) return;
+ r.number=nn;
+ r.category=cat;
+ r.comment=cm;
+ save();
+}
+
+function del(i){
+ if(confirm("Delete this record?")){
+   data.splice(i,1);
+   save();
+ }
+}
+
+function render(){
+ const tb=document.getElementById("rows");
+ tb.innerHTML="";
+ data.forEach((r,i)=>{
+   tb.innerHTML += `<tr>
+   <td>${i+1}</td>
+   <td>${r.number}</td>
+   <td>${r.category}</td>
+   <td>${r.comment}</td>
+   <td><button onclick="userEdit(${i})">Edit</button></td>
+   <td>${admin?`<button onclick="adminEdit(${i})">Edit</button> <button onclick="del(${i})">Delete</button>`:"Locked"}</td>
+   </tr>`;
+ });
+}
+
+function login(){
+ if(document.getElementById("loginPass").value===password){
+   admin=true;
+   document.getElementById("panel").classList.remove("hidden");
+   document.getElementById("status").textContent="Logged in";
+   render();
+ }else{
+   alert("Wrong password");
+ }
+}
+
+function logout(){
+ admin=false;
+ document.getElementById("panel").classList.add("hidden");
+ document.getElementById("status").textContent="";
+ render();
+}
+
+function changePassword(){
+ if(!admin) return;
+ const np=document.getElementById("newPass").value;
+ if(np.length<4){
+   alert("Password must be at least 4 characters.");
+   return;
+ }
+ password=np;
+ localStorage.setItem("adminPassword",np);
+ alert("Password changed successfully.");
+ document.getElementById("newPass").value="";
+}
+
+render();
+</script>
+</body>
+</html>
